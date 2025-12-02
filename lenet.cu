@@ -518,6 +518,20 @@ struct TrainingContext
                                               CUDNN_DATA_FLOAT,
                                               n, c,
                                               h, w));
+#if CUDNN_MAJOR >= 8
+        int requestedAlgoCount = 1;
+        int returnedAlgoCount;
+        cudnnConvolutionFwdAlgoPerf_t perfResults;
+        checkCUDNN(cudnnGetConvolutionForwardAlgorithm_v7(cudnnHandle,
+                                                          srcTensorDesc,
+                                                          filterDesc,
+                                                          convDesc,
+                                                          dstTensorDesc,
+                                                          requestedAlgoCount,
+                                                          &returnedAlgoCount,
+                                                          &perfResults));
+        algo = perfResults.algo;
+#else
         checkCUDNN(cudnnGetConvolutionForwardAlgorithm(cudnnHandle,
                                                        srcTensorDesc,
                                                        filterDesc,
@@ -526,6 +540,7 @@ struct TrainingContext
                                                        CUDNN_CONVOLUTION_FWD_PREFER_FASTEST,
                                                        0,
                                                        &algo));
+#endif
         
         checkCUDNN(cudnnGetConvolutionForwardWorkspaceSize(cudnnHandle,
                                                            srcTensorDesc,
@@ -626,9 +641,19 @@ struct TrainingContext
         // If backprop filter algorithm was requested
         if (falgo)
         {
+#if CUDNN_MAJOR >= 8
+            int requestedAlgoCount = 1;
+            int returnedAlgoCount;
+            cudnnConvolutionBwdFilterAlgoPerf_t perfResults;
+            checkCUDNN(cudnnGetConvolutionBackwardFilterAlgorithm_v7(
+                cudnnHandle, srcTensorDesc, dstTensorDesc, convDesc, filterDesc,
+                requestedAlgoCount, &returnedAlgoCount, &perfResults));
+            *falgo = perfResults.algo;
+#else
             checkCUDNN(cudnnGetConvolutionBackwardFilterAlgorithm(
                 cudnnHandle, srcTensorDesc, dstTensorDesc, convDesc, filterDesc,
                 CUDNN_CONVOLUTION_BWD_FILTER_PREFER_FASTEST, 0, falgo));
+#endif
 
             checkCUDNN(cudnnGetConvolutionBackwardFilterWorkspaceSize(
                 cudnnHandle, srcTensorDesc, dstTensorDesc, convDesc, filterDesc, 
@@ -640,9 +665,19 @@ struct TrainingContext
         // If backprop data algorithm was requested
         if (dalgo)
         {
+#if CUDNN_MAJOR >= 8
+            int requestedAlgoCount = 1;
+            int returnedAlgoCount;
+            cudnnConvolutionBwdDataAlgoPerf_t perfResults;
+            checkCUDNN(cudnnGetConvolutionBackwardDataAlgorithm_v7(
+                cudnnHandle, filterDesc, dstTensorDesc, convDesc, srcTensorDesc,
+                requestedAlgoCount, &returnedAlgoCount, &perfResults));
+            *dalgo = perfResults.algo;
+#else
             checkCUDNN(cudnnGetConvolutionBackwardDataAlgorithm(
                 cudnnHandle, filterDesc, dstTensorDesc, convDesc, srcTensorDesc,
                 CUDNN_CONVOLUTION_BWD_DATA_PREFER_FASTEST, 0, dalgo));
+#endif
 
             checkCUDNN(cudnnGetConvolutionBackwardDataWorkspaceSize(
                 cudnnHandle, filterDesc, dstTensorDesc, convDesc, srcTensorDesc, 
